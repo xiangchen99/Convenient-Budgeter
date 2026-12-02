@@ -142,6 +142,22 @@ export async function deleteTransaction(formData: FormData): Promise<void> {
   if (!id) return;
 
   const db = await getDb();
+  const existing = await db
+    .prepare(
+      "SELECT external_id FROM transactions WHERE id = ? AND user_id = ?"
+    )
+    .bind(id, user.id)
+    .first<{ external_id: string | null }>();
+
+  if (existing?.external_id) {
+    await db
+      .prepare(
+        "INSERT OR IGNORE INTO dismissed_bank_transactions (user_id, external_id) VALUES (?, ?)"
+      )
+      .bind(user.id, existing.external_id)
+      .run();
+  }
+
   await db
     .prepare("DELETE FROM transactions WHERE id = ? AND user_id = ?")
     .bind(id, user.id)

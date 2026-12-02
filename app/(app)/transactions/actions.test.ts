@@ -3,6 +3,7 @@ import {
   createExpenseTemplate,
   createTransaction,
   createTransactionFromTemplate,
+  deleteTransaction,
   repeatTransaction,
   updateTransaction,
 } from "@/app/(app)/transactions/actions";
@@ -244,6 +245,44 @@ describe("transaction server actions", () => {
       1,
       null,
       "2026-06-27"
+    );
+  });
+
+  it("records a dismissed external_id when deleting an imported bank transaction", async () => {
+    mockFirst.mockResolvedValueOnce({
+      external_id: "simplefin:acct-1:tx-99",
+    });
+
+    const formData = new FormData();
+    formData.set("id", "txn-imported");
+
+    await deleteTransaction(formData);
+
+    expect(mockPrepare).toHaveBeenCalledWith(
+      expect.stringContaining("INSERT OR IGNORE INTO dismissed_bank_transactions")
+    );
+    expect(mockBind).toHaveBeenCalledWith(
+      "user-1",
+      "simplefin:acct-1:tx-99"
+    );
+    expect(mockPrepare).toHaveBeenCalledWith(
+      expect.stringContaining("DELETE FROM transactions WHERE id = ? AND user_id = ?")
+    );
+  });
+
+  it("deletes manual transactions without touching dismissed_bank_transactions", async () => {
+    mockFirst.mockResolvedValueOnce({ external_id: null });
+
+    const formData = new FormData();
+    formData.set("id", "txn-manual");
+
+    await deleteTransaction(formData);
+
+    expect(mockPrepare).not.toHaveBeenCalledWith(
+      expect.stringContaining("dismissed_bank_transactions")
+    );
+    expect(mockPrepare).toHaveBeenCalledWith(
+      expect.stringContaining("DELETE FROM transactions WHERE id = ? AND user_id = ?")
     );
   });
 });

@@ -1,5 +1,7 @@
 import { getDb } from "./index";
 import type {
+  BankAccount,
+  BankConnection,
   Budget,
   BudgetPeriod,
   Category,
@@ -254,4 +256,45 @@ export async function fetchMonthlyFilteredTransactions(
 
   const result = await db.prepare(query).bind(...params).all<TransactionRow>();
   return (result.results ?? []).map(mapTransactionRow);
+}
+
+export async function fetchBankConnection(
+  userId: string
+): Promise<BankConnection | null> {
+  const db = await getDb();
+  const row = await db
+    .prepare(
+      `SELECT id, user_id, last_synced_at, last_sync_status, last_sync_error, created_at, updated_at
+       FROM bank_connections
+       WHERE user_id = ?`
+    )
+    .bind(userId)
+    .first<BankConnection>();
+
+  return row ?? null;
+}
+
+type BankAccountRow = Omit<BankAccount, "sync_enabled"> & {
+  sync_enabled: number;
+};
+
+export async function fetchBankAccounts(
+  userId: string
+): Promise<BankAccount[]> {
+  const db = await getDb();
+  const result = await db
+    .prepare(
+      `SELECT id, user_id, connection_id, simplefin_account_id, name, institution, currency, balance, balance_date, sync_enabled, created_at, updated_at
+       FROM bank_accounts
+       WHERE user_id = ?
+       ORDER BY COALESCE(institution, '') ASC, name ASC`
+    )
+    .bind(userId)
+    .all<BankAccountRow>();
+
+  return (result.results ?? []).map((row) => ({
+    ...row,
+    balance: row.balance === null ? null : Number(row.balance),
+    sync_enabled: Number(row.sync_enabled) === 1,
+  }));
 }

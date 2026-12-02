@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, PiggyBank, ReceiptText, Tags } from "lucide-react";
+import {
+  Landmark,
+  LayoutDashboard,
+  PiggyBank,
+  ReceiptText,
+  Tags,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const links = [
@@ -10,6 +16,7 @@ const links = [
   { href: "/budgets", label: "Budgets", icon: PiggyBank },
   { href: "/transactions", label: "Expenses", icon: ReceiptText },
   { href: "/categories", label: "Categories", icon: Tags },
+  { href: "/bank-sync", label: "Bank", icon: Landmark },
 ];
 
 export function BottomNav() {

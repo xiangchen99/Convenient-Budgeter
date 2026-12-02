@@ -15,6 +15,8 @@ export type Transaction = {
   split_days: number;
   weekly_budget_start: string | null; // YYYY-MM-DD Monday, or null for normal weekly budget
   note: string | null;
+  external_id?: string | null;
+  bank_account_id?: string | null;
   created_at: string;
 };
 
@@ -57,4 +59,29 @@ export type ExpenseTemplate = {
 
 export type ExpenseTemplateWithCategory = ExpenseTemplate & {
   category: Pick<Category, "id" | "name" | "color"> | null;
+};
+
+export type BankConnection = {
+  id: string;
+  user_id: string;
+  last_synced_at: string | null;
+  last_sync_status: string | null;
+  last_sync_error: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type BankAccount = {
+  id: string;
+  user_id: string;
+  connection_id: string;
+  simplefin_account_id: string;
+  name: string;
+  institution: string | null;
+  currency: string;
+  balance: number | null;
+  balance_date: string | null;
+  sync_enabled: boolean;
+  created_at: string;
+  updated_at: string;
 };

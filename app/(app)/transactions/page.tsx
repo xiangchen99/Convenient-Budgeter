@@ -1,7 +1,10 @@
 import { cookies } from "next/headers";
 import { format, parseISO } from "date-fns";
 import { getCurrentUser } from "@/lib/db/auth";
-import { fetchMonthlyFilteredTransactions } from "@/lib/db/queries";
+import {
+  fetchBankConnection,
+  fetchMonthlyFilteredTransactions,
+} from "@/lib/db/queries";
 import { getCategories, getExpenseTemplates } from "@/lib/app-data";
 import type { TransactionWithCategory } from "@/lib/types";
 import { formatCurrency } from "@/lib/utils";
@@ -16,6 +19,7 @@ import {
 import { LazyTransactionDialog } from "@/components/lazy-transaction-dialog";
 import { LazyTransactionEditManager } from "@/components/lazy-transaction-edit-manager";
 import { QuickExpenseBar } from "@/components/quick-expense-bar";
+import { SyncBankButton } from "@/components/sync-bank-button";
 import { TransactionRow } from "@/components/transaction-row";
 import { MonthNav } from "@/components/month-nav";
 import { Card } from "@/components/ui/card";
@@ -52,18 +56,20 @@ export default async function TransactionsPage({
 
   const user = await getCurrentUser();
 
-  const [categories, expenseTemplates, transactions] = await Promise.all([
-    getCategories(),
-    getExpenseTemplates(),
-    user
-      ? fetchMonthlyFilteredTransactions(
-          user.id,
-          monthRange.startStr,
-          monthRange.endStr,
-          { categoryId: categoryFilter }
-        )
-      : Promise.resolve([]),
-  ]);
+  const [categories, expenseTemplates, transactions, bankConnection] =
+    await Promise.all([
+      getCategories(),
+      getExpenseTemplates(),
+      user
+        ? fetchMonthlyFilteredTransactions(
+            user.id,
+            monthRange.startStr,
+            monthRange.endStr,
+            { categoryId: categoryFilter }
+          )
+        : Promise.resolve([]),
+      user ? fetchBankConnection(user.id) : Promise.resolve(null),
+    ]);
 
   const cats = categories;
   const monthTxns = transactions as TransactionWithCategory[];
@@ -84,14 +90,17 @@ export default async function TransactionsPage({
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
+      <div className="flex items-start justify-between gap-2">
         <div>
           <h1 className="text-xl font-bold">Expenses</h1>
           <p className="text-sm text-muted-foreground">
             {format(monthDate, "MMMM yyyy")} · {formatCurrency(monthTotal)}
           </p>
         </div>
-        <LazyTransactionDialog categories={cats} trigger="both" />
+        <div className="flex items-start gap-2">
+          {bankConnection ? <SyncBankButton /> : null}
+          <LazyTransactionDialog categories={cats} trigger="both" />
+        </div>
       </div>
 
       <Card className="space-y-4 p-4">
